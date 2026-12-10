@@ -15,10 +15,24 @@ public class MainActivity extends Activity {
 
     private static final int REQ_CAPTURE = 1001;
     private static final int REQ_OVERLAY = 1002;
+    private static final int REQ_NOTIFICATION = 1003;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        
+        // Minta izin notifikasi untuk Android 13+
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATION);
+                return;
+            }
+        }
+
+        cekIzinOverlay();
+    }
+
+    private void cekIzinOverlay() {
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             startActivityForResult(new Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -35,9 +49,20 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIFICATION) {
+            cekIzinOverlay();
+        }
+    }
+
+    @Override
     protected void onActivityResult(int req, int code, Intent data) {
         super.onActivityResult(req, code, data);
-        if (req == REQ_OVERLAY) { requestCapture(); return; }
+        if (req == REQ_OVERLAY) { 
+            cekIzinOverlay(); 
+            return; 
+        }
         if (req == REQ_CAPTURE && code == RESULT_OK && data != null) {
             RESULT_CODE = code;
             RESULT_DATA = data;
